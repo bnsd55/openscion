@@ -114,6 +114,16 @@ classifies() {
     # damage texts are refused before any accepted pattern is tried.
     if is_damage "$line"; then return 1; fi
     case $line in
+      # The anyhow report's chain header, and the blank line the report
+      # puts before it, name no cause of their own: the cause lines
+      # around them classify one by one. An import's captured tail is
+      # the last three lines of its output, so a two-cause error puts
+      # the header inside the window and a one-cause error puts the
+      # blank line there (#1443, run 46253831331).
+      "Caused by":)
+        ;;
+      "")
+        ;;
       *"exit 130"* | *"exit 137"* | *"exit 143"*) ;;
       *unavailable* | *busy* | *aborted* | *expired* | *"permission denied"*) ;;
       *"error trying to connect"* | *"transport error"* | *"Connection refused"*) ;;

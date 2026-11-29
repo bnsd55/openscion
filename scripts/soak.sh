@@ -55,6 +55,15 @@ classifies() {
     # damage texts are refused before any accepted pattern is tried.
     if is_damage "$line"; then return 1; fi
     case $line in
+      # The anyhow chain header and the blank line before it name no
+      # cause of their own (#1443): this load's checkout arm captures a
+      # three-line tail, whose window holds the header for a two-cause
+      # error and the blank line for a one-cause one. (The import and
+      # gc arms capture no tail, only the marker line.)
+      "Caused by":)
+        ;;
+      "")
+        ;;
       *"exit 130"* | *"exit 137"* | *"exit 143"*) ;;
       *unavailable* | *busy* | *aborted* | *expired* | *"permission denied"*) ;;
       *) return 1 ;;
