@@ -53,4 +53,38 @@ for arm in 0 1; do
   fi
 done
 
+# The two-cause shape of run 46253831331 (#1443): the pg arm restarted
+# the database while import 21 ran, and the import's captured tail - the
+# last three lines of its output - held the header and both causes. The
+# header names no cause, so the line classifies; both causes classify on
+# their own, whatever the arm.
+printf 'import 21 failed\nCaused by:\n    0: the database is busy\n    1: connection closed\n' \
+  > "$work/import-caused.log"
+for arm in 0 1; do
+  if ! SCION_FAULT_PG=$arm classifies "$work/import-caused.log"; then
+    echo "the Caused by header must not fail the check (arm $arm)" >&2
+    exit 1
+  fi
+done
+
+# A one-cause error's last three lines are a blank line, the header and
+# the cause: the blank line reaches the classifier too (#1443).
+printf 'import 22 failed\n\nCaused by:\n    the database is busy\n' \
+  > "$work/import-caused-one.log"
+for arm in 0 1; do
+  if ! SCION_FAULT_PG=$arm classifies "$work/import-caused-one.log"; then
+    echo "the blank line before the header must not fail the check (arm $arm)" >&2
+    exit 1
+  fi
+done
+
+# The damage check still wins (#1376): the accepted header shape cannot
+# carry a cause line that reports damaged data past the check.
+printf 'import 21 failed\nCaused by:\n    0: the database is busy\n    1: damaged data\n' \
+  > "$work/import-caused-damage.log"
+if classifies "$work/import-caused-damage.log"; then
+  echo "a damage text as a cause line must fail the check" >&2
+  exit 1
+fi
+
 echo "soak-fault classifier test: ok"
